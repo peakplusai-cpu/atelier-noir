@@ -10,7 +10,7 @@ export type WallFrame = {
   href: string;
 };
 
-/** Published wall photos, once each. The home strip does not repeat them. */
+/** Published wall photos, once each. */
 export function wallFrames(posts: WallPost[], products: Product[]): WallFrame[] {
   const live = new Map(products.filter(isPublished).map((product) => [product.slug, product]));
   const frames: WallFrame[] = [];
@@ -26,4 +26,16 @@ export function wallFrames(posts: WallPost[], products: Product[]): WallFrame[] 
     });
   }
   return frames;
+}
+
+/** Repeat a short wall so one marquee set is wider than a desktop screen. */
+export function marqueeFrames(frames: WallFrame[], minCount = 12): WallFrame[] {
+  if (!frames.length) return [];
+  const unit = [...frames];
+  while (unit.length < minCount) unit.push(...frames);
+  return unit;
+}
+
+export function isLogoFrame(image: string): boolean {
+  return /clack-(wordmark|logo)/i.test(image);
 }
