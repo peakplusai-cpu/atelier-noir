@@ -86,7 +86,7 @@ export default function Header({ announcement = "", freeShipping = SITE.freeShip
             ))}
           </nav>
           <Link href="/" className="logo" aria-label="CLACK home">
-            <Image src="/clack-logo.png" alt="" width={880} height={519} priority sizes="(max-width: 900px) 62vw, 240px" />
+            <Image src="/clack-logo.png" alt="" width={880} height={519} priority sizes="(max-width: 900px) 120px, 140px" />
           </Link>
           <div className="header-actions">
             <Link href="/admin" className="nav-link-small staff-nav">
