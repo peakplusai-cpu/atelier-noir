@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
       { source: "/collections/couples", destination: "/collection/all", permanent: false },
       { source: "/collections/couples-sets", destination: "/collection/all", permanent: false },
       { source: "/policies/swimwear-hygiene", destination: "/policies/shipping-returns", permanent: false },
+      { source: "/manifest", destination: "/manifest.webmanifest", permanent: false },
     ];
   },
 };
