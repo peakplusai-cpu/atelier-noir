@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
-import { SITE } from "@/lib/site";
+import { SITE, contactEmail } from "@/lib/site";
 import { useCart } from "./CartProvider";
 import { useMarket } from "./MarketProvider";
 
@@ -16,7 +16,8 @@ const NAV = [
   { href: "/collection/all", key: "navAll" },
 ] as const;
 
-export default function Header({ announcement = "", freeShipping = SITE.freeShippingThreshold }: { announcement?: string; freeShipping?: number }) {
+export default function Header({ announcement = "", freeShipping = SITE.freeShippingThreshold, email }: { announcement?: string; freeShipping?: number; email?: string | null }) {
+  const contact = contactEmail(email);
   const pathname = usePathname();
   const { count, openCart, ready } = useCart();
   const market = useMarket();
@@ -131,8 +132,8 @@ export default function Header({ announcement = "", freeShipping = SITE.freeShip
         <Link href="/policies/size-guide" className="mobile-small" tabIndex={menu ? 0 : -1}>
           {t(lang, "sizeGuide")}
         </Link>
-        <a className="mobile-small" href={`mailto:${SITE.email}`} tabIndex={menu ? 0 : -1}>
-          {SITE.email}
+        <a className="mobile-small" href={`mailto:${contact}`} tabIndex={menu ? 0 : -1}>
+          {contact}
         </a>
         <Link href="/admin" className="mobile-small staff-nav" tabIndex={menu ? 0 : -1}>
           {t(lang, "staff")}

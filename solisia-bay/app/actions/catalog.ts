@@ -9,6 +9,7 @@ import { headers } from "next/headers";
 import { MEN_SIZES, WOMEN_SIZES, selectionCombos, variantKey } from "@/lib/catalog";
 import { normalizeCoupon, type PromoKind, type PromoScope, type Promotion, type WallPost } from "@/lib/promos";
 import { defaultsFor, getShop, mutateShop, newId, slugify, type ShopSettings } from "@/lib/shop";
+import { SITE } from "@/lib/site";
 import type { Colorway, Gender, Product, SizeSelector, StyleKey } from "@/lib/types";
 
 const GENDERS: Gender[] = ["women", "men"];
@@ -290,7 +291,7 @@ export async function saveSettings(_prev: string, form: FormData): Promise<strin
     announcement: text(form.get("announcement"), 180),
     freeShippingThreshold: Math.max(0, Math.round(num(form.get("freeShippingThreshold")) * 100) / 100),
     flatShipping: Math.max(0, Math.round(num(form.get("flatShipping")) * 100) / 100),
-    email: text(form.get("email"), 120) || "hello@solisiabay.com",
+    email: text(form.get("email"), 120) || SITE.email,
   };
   if (settings.freeShippingThreshold <= 0 || settings.flatShipping < 0) return "請填有效的運費門檻與運費";
   await mutateShop((shop) => {

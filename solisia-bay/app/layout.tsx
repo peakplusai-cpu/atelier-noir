@@ -7,7 +7,7 @@ import { MarketProvider } from "@/components/MarketProvider";
 import { StoreChrome } from "@/components/StoreChrome";
 import { loadPublicShop } from "@/lib/expire-checkouts";
 import { publishedProducts } from "@/lib/shop";
-import { SITE, siteOrigin } from "@/lib/site";
+import { SITE, contactEmail, siteOrigin } from "@/lib/site";
 
 const sans = Noto_Sans_TC({
   subsets: ["latin"],
@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <MarketProvider value={{ country: "TW", lang: "zh", currency: "TWD", rates: { TWD: 1 } }}>
           <CatalogProvider value={{ products: publishedProducts(shop), settings: shop.settings }}>
             <CartProvider>
-              <StoreChrome announcement={shop.settings.announcement} freeShipping={shop.settings.freeShippingThreshold}>
+              <StoreChrome announcement={shop.settings.announcement} freeShipping={shop.settings.freeShippingThreshold} email={contactEmail(shop.settings.email)}>
                 {children}
               </StoreChrome>
             </CartProvider>

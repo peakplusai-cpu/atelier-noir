@@ -46,7 +46,7 @@ export default async function PolicyPage({ params }: Props) {
   const flat = formatMoney(shop.settings.flatShipping, "TWD", lang);
   const sections = [
     { heading: t(lang, "shipping"), body: shippingCopy(lang, threshold, flat) },
-    { heading: t(lang, "returns"), body: returnsCopy(lang) },
+    { heading: t(lang, "returns"), body: returnsCopy(lang, shop.settings.email) },
   ];
   return (
     <section className="page narrow">

@@ -251,7 +251,7 @@ export default function PdpClient({ product }: { product: Product }) {
             ))}
           </AccordionItem>
           <AccordionItem title={t(lang, "returns")}>
-            {returnsCopy(lang).map((line) => (
+            {returnsCopy(lang, settings.email).map((line) => (
               <p key={line}>{line}</p>
             ))}
           </AccordionItem>

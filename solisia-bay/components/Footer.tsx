@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { t } from "@/lib/i18n";
 import { getMarket } from "@/lib/market-server";
-import { SITE } from "@/lib/site";
+import { contactEmail } from "@/lib/site";
 
-export default async function Footer() {
+export default async function Footer({ email }: { email?: string | null }) {
+  const contact = contactEmail(email);
   const { lang } = await getMarket();
   return (
     <footer className="footer">
@@ -23,7 +24,7 @@ export default async function Footer() {
           <h4>{t(lang, "help")}</h4>
           <Link href="/policies/shipping-returns">{t(lang, "shippingReturns")}</Link>
           <Link href="/policies/size-guide">{t(lang, "sizeGuide")}</Link>
-          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          <a href={`mailto:${contact}`}>{contact}</a>
           <Link href="/admin" className="staff-entry">
             {t(lang, "staff")}
           </Link>
