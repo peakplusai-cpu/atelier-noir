@@ -3293,3 +3293,107 @@ html {
   }
 }
 
+
+/* ---------- Native-feel touch behaviour ---------- */
+
+a,
+button,
+summary,
+label,
+select,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.drawer,
+.mobile-nav,
+.filters-panel {
+  overscroll-behavior: contain;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .btn:active,
+  .icon-btn:active,
+  .chip:active,
+  .qty button:active,
+  .tabs a:active,
+  .tabs button:active,
+  .link-btn:active,
+  .mobile-nav a:active,
+  .footer a:active {
+    opacity: 0.55;
+    transition: opacity 0.08s linear;
+  }
+
+  .card-media:active,
+  .tile-media:active {
+    opacity: 0.85;
+  }
+}
+
+@media (max-width: 900px) {
+  .logo {
+    padding: 8px 12px;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .tabs a,
+  .tabs button {
+    min-height: 44px;
+    padding: 10px 6px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 12.5px;
+  }
+
+  .tabs {
+    gap: 0 18px;
+  }
+
+  .card-name {
+    display: inline-block;
+    padding: 11px 0;
+    margin: -5px 0;
+  }
+
+  .badge {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    padding: 5px 9px;
+  }
+
+  .swatches-lg {
+    gap: 18px;
+  }
+
+  .swatches-lg .swatch::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+
+  .chart thead th,
+  .chart tbody th,
+  .chart td {
+    font-size: 13px;
+  }
+
+  .sort select {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    background-image: linear-gradient(45deg, transparent 50%, #111 50%), linear-gradient(135deg, #111 50%, transparent 50%);
+    background-position: calc(100% - 10px) 52%, calc(100% - 5px) 52%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding: 12px 24px 12px 8px;
+    min-height: 44px;
+    font-size: 16px;
+    text-align: right;
+    text-align-last: right;
+  }
+}
