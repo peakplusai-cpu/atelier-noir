@@ -8,7 +8,7 @@ import { useCatalog } from "./CatalogProvider";
 import { Accordion, AccordionItem } from "./Accordion";
 import { productBrand, productTags, sizeLabel, stockOf } from "@/lib/catalog";
 import { convertAmount } from "@/lib/fx";
-import { colorLabel, localizedDescription, localizedName, styleText, t, type MessageKey } from "@/lib/i18n";
+import { colorLabel, localizedDescription, localizedName, styleText, t } from "@/lib/i18n";
 import { formatMoney, savings } from "@/lib/money";
 import { returnsCopy, shippingCopy } from "@/lib/policies";
 import type { Unit } from "@/lib/sizes";
@@ -18,12 +18,23 @@ import { useMarket } from "./MarketProvider";
 
 type Slide = { id: string; label: string; view: ArtView; src?: string; video?: string };
 
-const SLIDES: Slide[] = [
-  { id: "front", label: "front", view: "front" },
-  { id: "back", label: "back", view: "back" },
-  { id: "detail", label: "detail", view: "detail" },
-  { id: "fabric", label: "fabric", view: "fabric" },
-];
+function productSlides(product: Product): Slide[] {
+  const seen = new Set<string>();
+  const slides: Slide[] = [];
+  const add = (src?: string) => {
+    if (!src || seen.has(src)) return;
+    seen.add(src);
+    slides.push({ id: src, label: "photo", view: "front", src });
+  };
+  add(product.media?.front);
+  add(product.media?.back);
+  for (const src of product.media?.gallery ?? []) add(src);
+  if (product.media?.video) {
+    slides.push({ id: product.media.video, label: "video", view: "front", video: product.media.video });
+  }
+  if (!slides.length) slides.push({ id: "fallback", label: "front", view: "front" });
+  return slides;
+}
 
 export default function PdpClient({ product }: { product: Product }) {
   const { add } = useCart();
@@ -49,12 +60,9 @@ export default function PdpClient({ product }: { product: Product }) {
   const complete = product.selectors.every((s) => sizes[s.key]);
   const available = complete ? stockOf(product, colorName, sizeLabel(product, sizes)) : null;
   const soldOut = available === 0;
-  const highlight = useMemo(() => sizes[product.selectors[0].key], [sizes, product.selectors]);
-  const slides: Slide[] = [
-    ...SLIDES,
-    ...(product.media?.gallery ?? []).map((src, i) => ({ id: src, label: t(lang, "photo", { n: i + 1 }), view: "front" as const, src })),
-    ...(product.media?.video ? [{ id: "video", label: t(lang, "inMotion"), view: "front" as const, video: product.media.video }] : []),
-  ];
+  const highlight = useMemo(() => sizes[product.selectors[0]?.key], [sizes, product.selectors]);
+  const slides = useMemo(() => productSlides(product), [product]);
+  const safeSlide = Math.min(slide, slides.length - 1);
 
   const onAdd = () => {
     if (!complete || soldOut) {
@@ -66,21 +74,27 @@ export default function PdpClient({ product }: { product: Product }) {
     setTimeout(() => setAdded(false), 1800);
   };
 
-  const current = slides[slide] ?? slides[0];
-  const slideLabel = (s: Slide) => (s.label in { front: 1, back: 1, detail: 1, fabric: 1 } ? t(lang, s.label as MessageKey) : s.label);
+  const current = slides[safeSlide] ?? slides[0];
+  const slideLabel = (s: Slide, index: number) => {
+    if (s.video) return t(lang, "inMotion");
+    if (s.src) return t(lang, "photo", { n: index + 1 });
+    return t(lang, "front");
+  };
   const goToSlide = (index: number) => {
+    const next = Math.max(0, Math.min(index, slides.length - 1));
     const scroller = swipeRef.current;
-    if (scroller) scroller.scrollTo({ left: index * scroller.clientWidth, behavior: "smooth" });
-    setSlide(index);
+    if (scroller) scroller.scrollTo({ left: next * scroller.clientWidth, behavior: "smooth" });
+    setSlide(next);
   };
 
   return (
     <div className="pdp">
       <div className="pdp-gallery">
+        {slides.length > 1 && (
         <ul className="thumbs" aria-label={t(lang, "views")}>
           {slides.map((s, i) => (
             <li key={s.id}>
-              <button type="button" data-active={i === slide} onClick={() => goToSlide(i)} aria-label={t(lang, "view", { label: slideLabel(s) })}>
+              <button type="button" data-active={i === safeSlide} onClick={() => goToSlide(i)} aria-label={t(lang, "view", { label: slideLabel(s, i) })}>
                 {s.src ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={s.src} alt="" className="art" />
@@ -93,6 +107,7 @@ export default function PdpClient({ product }: { product: Product }) {
             </li>
           ))}
         </ul>
+        )}
         <div className="gallery-main">
           {current.video ? (
             <video className="art" src={current.video} muted loop playsInline autoPlay />
@@ -102,7 +117,7 @@ export default function PdpClient({ product }: { product: Product }) {
           ) : (
             <ProductImage product={product} view={current.view} colorName={colorName} priority />
           )}
-          <span className="gallery-label">{slideLabel(current)}</span>
+          {slides.length > 1 && <span className="gallery-label">{slideLabel(current, safeSlide)}</span>}
         </div>
         <div
           className="gallery-swipe"
@@ -110,7 +125,7 @@ export default function PdpClient({ product }: { product: Product }) {
           onScroll={(event) => {
             const scroller = event.currentTarget;
             if (!scroller.clientWidth) return;
-            const index = Math.round(scroller.scrollLeft / scroller.clientWidth);
+            const index = Math.max(0, Math.min(slides.length - 1, Math.round(scroller.scrollLeft / scroller.clientWidth)));
             setSlide((prev) => (prev === index ? prev : index));
           }}
         >
@@ -127,11 +142,13 @@ export default function PdpClient({ product }: { product: Product }) {
             </div>
           ))}
         </div>
+        {slides.length > 1 && (
         <div className="gallery-dots" role="tablist" aria-label={t(lang, "views")}>
           {slides.map((s, i) => (
-            <button key={s.id} type="button" role="tab" data-active={i === slide} aria-selected={i === slide} aria-label={slideLabel(s)} onClick={() => goToSlide(i)} />
+            <button key={s.id} type="button" role="tab" data-active={i === safeSlide} aria-selected={i === safeSlide} aria-label={slideLabel(s, i)} onClick={() => goToSlide(i)} />
           ))}
         </div>
+        )}
       </div>
 
       <div className="pdp-info">
