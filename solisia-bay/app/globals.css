@@ -2556,35 +2556,41 @@ main {
   display: block;
   background: #fff;
   overflow: hidden;
+  width: 100%;
   max-width: 100%;
   padding: 0;
 }
 
-.bay-wall-viewport,
-.bay-wall-track {
-  display: block;
+.bay-wall-viewport {
+  overflow: hidden;
   width: 100%;
   max-width: 100%;
-  overflow: hidden;
+}
+
+.bay-wall-track {
+  display: flex;
+  width: max-content;
+  animation: bay-wall-marquee var(--wall-duration, 32s) linear infinite;
+  will-change: transform;
 }
 
 .bay-wall-set {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: 100%;
-  max-width: 100%;
-  gap: 0;
+  display: flex;
+  flex: 0 0 auto;
 }
 
 .bay-wall-item {
   position: relative;
   display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  min-width: 0;
-  min-height: 0;
+  flex: 0 0 auto;
+  width: 168px;
+  height: 168px;
   margin: 0;
   overflow: hidden;
+  background: #111;
+}
+
+.bay-wall-item.is-logo {
   background: #fff;
 }
 
@@ -2594,6 +2600,11 @@ main {
   object-fit: cover;
   object-position: center;
   display: block;
+}
+
+.bay-wall-item.is-logo img {
+  object-fit: contain;
+  background: #fff;
 }
 
 .bay-wall-caption {
@@ -2618,29 +2629,9 @@ main {
 }
 
 @media (max-width: 760px) {
-  .bay-wall-set {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .bay-wall-item:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-    aspect-ratio: 4 / 3;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bay-wall-track {
-    animation: none;
-    transform: none;
-  }
-  .bay-wall-viewport {
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-  }
   .bay-wall-item {
-    scroll-snap-align: start;
-  }
-  .bay-wall-set[aria-hidden="true"] {
-    display: none;
+    width: 156px;
+    height: 156px;
   }
 }
 
@@ -2903,14 +2894,16 @@ main {
 
 .logo img {
   display: block;
-  height: auto;
-  width: min(240px, 62vw);
+  height: 36px;
+  width: auto;
+  max-width: 140px;
   object-fit: contain;
 }
 
 .logo-footer img {
-  width: min(168px, 46vw);
-  height: auto;
+  height: 28px;
+  width: auto;
+  max-width: 120px;
 }
 
 .footer {
@@ -2968,7 +2961,9 @@ main {
     --header-h: 96px;
   }
   .logo img {
-    width: min(210px, 58vw);
+    height: 30px;
+    width: auto;
+    max-width: 120px;
   }
 }
 
@@ -3019,9 +3014,9 @@ html {
   }
 
   .logo img {
-    height: auto;
-    width: min(210px, 58vw);
-    max-width: none;
+    height: 30px;
+    width: auto;
+    max-width: 120px;
   }
 
   .mobile-nav {
@@ -3270,8 +3265,9 @@ html {
   }
 
   .logo-footer img {
-    width: min(150px, 46vw);
-    height: auto;
+    height: 24px;
+    width: auto;
+    max-width: 100px;
   }
 
   .home-products {
