@@ -6,7 +6,8 @@ import { getMarket } from "@/lib/market-server";
 import { formatMoney } from "@/lib/money";
 import { getOrder } from "@/lib/orders";
 import { safeEqualString } from "@/lib/secret";
-import { SITE } from "@/lib/site";
+import { getShop } from "@/lib/shop";
+import { contactEmail } from "@/lib/site";
 
 export const metadata: Metadata = { title: "CLACK", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export default async function SuccessPage({ searchParams }: Props) {
   const token = typeof sp.token === "string" ? sp.token : "";
   const order = code ? await getOrder(code).catch(() => null) : null;
   const { lang } = await getMarket();
+  const contact = contactEmail((await getShop()).settings.email);
   const money = (amount: number, currency: string) => formatMoney(amount, currency, lang);
 
   if (!order || !safeEqualString(order.token, token)) {
@@ -26,7 +28,7 @@ export default async function SuccessPage({ searchParams }: Props) {
       <section className="page narrow center">
         <p className="eyebrow">{t(lang, "order")}</p>
         <h1 className="serif">{t(lang, "missingOrder")}</h1>
-        <p>{t(lang, "missingOrderBody", { email: SITE.email })}</p>
+        <p>{t(lang, "missingOrderBody", { email: contact })}</p>
         <Link href="/collection/all" className="btn btn-solid">
           {t(lang, "continueShopping")}
         </Link>
@@ -60,9 +62,9 @@ export default async function SuccessPage({ searchParams }: Props) {
           {confirmed
             ? t(lang, "receipt", { email: order.email })
             : cancelledAfterPay
-              ? t(lang, "cancelledBody", { email: SITE.email, code: order.code })
+              ? t(lang, "cancelledBody", { email: contact, code: order.code })
               : review
-                ? t(lang, "reviewBody", { email: SITE.email, code: order.code })
+                ? t(lang, "reviewBody", { email: contact, code: order.code })
                 : failed
                   ? t(lang, "failedBody")
                   : t(lang, "pendingBody")}
