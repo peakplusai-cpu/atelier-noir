@@ -13,7 +13,7 @@ import { formatMoney, savings } from "@/lib/money";
 import { returnsCopy, shippingCopy } from "@/lib/policies";
 import type { Unit } from "@/lib/sizes";
 import type { Product } from "@/lib/types";
-import type { ArtView } from "./ProductArt";
+import type { ArtView } from "./ProductImage";
 import { useMarket } from "./MarketProvider";
 
 type Slide = { id: string; label: string; view: ArtView; src?: string; video?: string };
