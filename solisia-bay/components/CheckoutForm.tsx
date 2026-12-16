@@ -8,7 +8,6 @@ import { FreeShippingBar } from "./CartDrawer";
 import { sizeLabel } from "@/lib/catalog";
 import { useCatalog } from "./CatalogProvider";
 import { previewTotals } from "@/lib/fx";
-import { TAIWAN_CITIES } from "@/lib/taiwan";
 import { colorLabel, localizedName, t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { useMarket } from "./MarketProvider";
@@ -132,14 +131,6 @@ export default function CheckoutForm({ paymentsReady }: { paymentsReady: boolean
           email: get("email"),
           name: get("name"),
           phone: get("phone").replace(/\s/g, ""),
-          address: {
-            country: get("country"),
-            line1: get("line1"),
-            line2: get("line2"),
-            city: get("city"),
-            state: get("state"),
-            postalCode: get("postalCode"),
-          },
           coupon,
           items: lines.map((line) => ({ slug: line.slug, color: line.color, sizes: line.sizes, qty: line.qty })),
         }),
@@ -219,37 +210,18 @@ export default function CheckoutForm({ paymentsReady }: { paymentsReady: boolean
             <input name="email" type="email" autoComplete="email" required maxLength={160} />
           </label>
 
-          <h2 className="serif">{t(lang, "shipAddress")}</h2>
+          <h2 className="serif">{t(lang, "shipMethod")}</h2>
+          <p className="fine checkout-ship-note">{t(lang, "cvsPickupNote")}</p>
+          <div className="ship-option" data-active="true">
+            <strong>{t(lang, "cvsPickup")}</strong>
+            <span>{t(lang, "cvsPickupDetail")}</span>
+          </div>
           <label className="field">
             <span>{t(lang, "fullName")}</span>
             <input name="name" autoComplete="name" autoCapitalize="words" required minLength={2} maxLength={100} />
           </label>
-          <div className="field-row">
-            <label className="field">
-              <span>縣市</span>
-              <select name="city" autoComplete="address-level1" required defaultValue="">
-                <option value="" disabled>請選擇</option>
-                {TAIWAN_CITIES.map((city) => (
-                  <option key={city}>{city}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>區</span>
-              <input name="state" autoComplete="address-level2" required minLength={2} maxLength={20} />
-            </label>
-            <label className="field">
-              <span>郵遞區號</span>
-              <input name="postalCode" autoComplete="postal-code" inputMode="numeric" required minLength={3} maxLength={6} pattern="[0-9]{3,6}" />
-            </label>
-          </div>
           <label className="field">
-            <span>地址</span>
-            <input name="line1" autoComplete="street-address" autoCapitalize="words" required minLength={3} maxLength={160} />
-          </label>
-          <input type="hidden" name="line2" value="" />
-          <label className="field">
-            <span>手機</span>
+            <span>{t(lang, "phone")}</span>
             <input name="phone" type="tel" autoComplete="tel" inputMode="tel" required minLength={10} maxLength={10} pattern="09[0-9]{8}" placeholder="09xxxxxxxx" />
           </label>
           <label className="field">

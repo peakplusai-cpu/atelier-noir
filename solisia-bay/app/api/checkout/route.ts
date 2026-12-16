@@ -1,5 +1,4 @@
 import { apiJson } from "@/lib/api";
-import { TAIWAN_CITIES } from "@/lib/taiwan";
 import { clientIpFrom, originAllowed, readJson } from "@/lib/guard";
 import { buildMpgForm, newebpayConfig } from "@/lib/newebpay";
 import { createOrder, StorageError } from "@/lib/orders";
@@ -38,23 +37,19 @@ export async function POST(request: Request) {
   const email = text(record.email, 160).toLowerCase();
   const name = text(record.name, 100);
   const phone = text(record.phone, 40);
-  const addr = (record.address ?? {}) as Record<string, unknown>;
+  // Shipping is CVS pickup only; the store is chosen on NewebPay's MPG page.
   const address = {
-    country: text(addr.country, 60),
-    line1: text(addr.line1, 160),
-    line2: text(addr.line2, 160),
-    city: text(addr.city, 80),
-    state: text(addr.state, 80),
-    postalCode: text(addr.postalCode, 20),
+    country: "台灣",
+    line1: "超商取貨",
+    line2: "",
+    city: "",
+    state: "",
+    postalCode: "",
   };
 
-  address.country = "台灣";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail("請輸入有效的電子郵件。");
   if (name.length < 2) return fail("請輸入姓名。");
   if (!/^09\d{8}$/.test(phone)) return fail("請輸入 09 開頭的手機號碼。");
-  if (!TAIWAN_CITIES.includes(address.city as (typeof TAIWAN_CITIES)[number])) return fail("請選擇縣市。");
-  if (address.state.length < 2) return fail("請填寫區。");
-  if (!/^\d{3,6}$/.test(address.postalCode) || address.line1.length < 3) return fail("請完成收件地址。");
 
   const coupon = text(record.coupon, 40);
   let priced: PricedCart | null = null;

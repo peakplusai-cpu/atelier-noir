@@ -81,6 +81,11 @@ export type GatewayForm = {
   fields: { MerchantID: string; TradeInfo: string; TradeSha: string; Version: "2.0" };
 };
 
+/**
+ * MPG for Taiwan CVS pickup only: online card/Apple Pay plus store COD.
+ * CVSCOM=3 lets the buyer pick 取貨付款 or 取貨不付款 and the store on NewebPay.
+ * APPLEPAY=1 is ignored by NewebPay when the shop has not enabled Apple Pay.
+ */
 export function buildMpgForm(input: {
   config: NewebPayConfig;
   orderNo: string;
@@ -102,8 +107,8 @@ export function buildMpgForm(input: {
     Email: input.email,
     LoginType: 0,
     CREDIT: 1,
-    VACC: 1,
-    CVS: 1,
+    APPLEPAY: 1,
+    CVSCOM: 3,
     ReturnURL: `${origin}/api/pay/return`,
     NotifyURL: `${origin}/api/pay/notify`,
     CustomerURL: `${origin}/api/pay/customer`,
@@ -121,6 +126,17 @@ export function buildMpgForm(input: {
   };
 }
 
+export type CvsPickup = {
+  storeCode: string;
+  storeName: string;
+  storeType: string;
+  storeAddr: string;
+  tradeType: string;
+  cvscomName: string;
+  cvscomPhone: string;
+  lgsNo: string;
+};
+
 export type ParsedTrade = {
   status: string;
   message: string;
@@ -132,6 +148,8 @@ export type ParsedTrade = {
   bankCode: string;
   codeNo: string;
   expireDate: string;
+  tradeType: string;
+  pickup: CvsPickup | null;
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -140,6 +158,22 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function text(value: unknown): string {
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
+}
+
+function pickupFrom(source: Record<string, unknown>): CvsPickup | null {
+  const storeCode = text(source.StoreCode);
+  const storeName = text(source.StoreName);
+  if (!storeCode && !storeName) return null;
+  return {
+    storeCode,
+    storeName,
+    storeType: text(source.StoreType),
+    storeAddr: text(source.StoreAddr),
+    tradeType: text(source.TradeType),
+    cvscomName: text(source.CVSCOMName),
+    cvscomPhone: text(source.CVSCOMPhone),
+    lgsNo: text(source.LgsNo),
+  };
 }
 
 export function parseTrade(plain: string): ParsedTrade | null {
@@ -154,6 +188,7 @@ export function parseTrade(plain: string): ParsedTrade | null {
   const orderNo = text(source.MerchantOrderNo);
   const amount = Number(source.Amt);
   if (!orderNo || !Number.isFinite(amount)) return null;
+  const pickup = pickupFrom(source);
   return {
     status: text(data.Status || source.Status),
     message: text(data.Message || source.Message),
@@ -165,14 +200,29 @@ export function parseTrade(plain: string): ParsedTrade | null {
     bankCode: text(source.BankCode),
     codeNo: text(source.CodeNo),
     expireDate: text(source.ExpireDate),
+    tradeType: text(source.TradeType) || pickup?.tradeType || "",
+    pickup,
   };
 }
 
-/** A number issued for ATM or a convenience-store code is not a completed payment. */
+const INSTANT_PAID = new Set(["CREDIT", "WEBATM", "LINEPAY", "APPLEPAY", "ANDROIDPAY", "SAMSUNGPAY"]);
+
+/** A completed card/wallet payment, or a CVS COD that was later paid at the store (PayTime set). */
 export function isPaidNotice(trade: ParsedTrade): boolean {
   if (trade.status !== "SUCCESS") return false;
   if (trade.payTime) return true;
-  return trade.paymentType === "CREDIT" || trade.paymentType === "WEBATM" || trade.paymentType === "LINEPAY";
+  return INSTANT_PAID.has(trade.paymentType);
+}
+
+/**
+ * CVS 取貨付款 order established: store chosen, not paid yet (PayTime omitted on that notify).
+ * TradeType 1 = 取貨付款.
+ */
+export function isCvscomCodNotice(trade: ParsedTrade): boolean {
+  if (trade.status !== "SUCCESS" || trade.payTime) return false;
+  if (trade.paymentType !== "CVSCOM") return false;
+  const type = trade.tradeType || trade.pickup?.tradeType || "";
+  return type === "1";
 }
 
 export function isNumberNotice(trade: ParsedTrade): boolean {

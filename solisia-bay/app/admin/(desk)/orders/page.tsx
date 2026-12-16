@@ -23,7 +23,7 @@ export default async function DeskPage() {
   } catch (err) {
     error = err instanceof StorageError ? err.message : "訂單讀取失敗";
   }
-  const open = orders.filter((o) => o.status === "paid" || o.status === "shipped").length;
+  const open = orders.filter((o) => o.status === "cod" || o.status === "paid" || o.status === "shipped").length;
 
   return (
     <>

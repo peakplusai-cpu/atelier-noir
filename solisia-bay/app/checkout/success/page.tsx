@@ -37,37 +37,45 @@ export default async function SuccessPage({ searchParams }: Props) {
   }
 
   const confirmed = order.status === "paid" || order.status === "shipped" || order.status === "completed";
+  const cod = order.status === "cod";
   const review = order.status === "review";
   const cancelledAfterPay = order.status === "cancelled" && Boolean(order.paymentCaptureId || order.paidAt);
   const failed = order.status === "failed" || (order.status === "cancelled" && !cancelledAfterPay);
   const currency = order.currency || "TWD";
+  const pickup = order.pickup;
 
   return (
     <section className="page narrow">
       <PaymentStatus code={order.code} token={order.token} status={order.status} />
       <div className="center">
-        <p className="eyebrow">{confirmed ? t(lang, "thanks") : failed ? t(lang, "notPaid") : review ? t(lang, "paymentReceived") : t(lang, "almost")}</p>
+        <p className="eyebrow">
+          {confirmed ? t(lang, "thanks") : cod ? t(lang, "codThanks") : failed ? t(lang, "notPaid") : review ? t(lang, "paymentReceived") : t(lang, "almost")}
+        </p>
         <h1 className="serif">
           {confirmed
             ? t(lang, "confirmed")
-            : cancelledAfterPay
-              ? t(lang, "cancelled")
-              : review
-                ? t(lang, "checking")
-                : failed
-                  ? t(lang, "couldNot")
-                  : t(lang, "confirming")}
+            : cod
+              ? t(lang, "codConfirmed")
+              : cancelledAfterPay
+                ? t(lang, "cancelled")
+                : review
+                  ? t(lang, "checking")
+                  : failed
+                    ? t(lang, "couldNot")
+                    : t(lang, "confirming")}
         </h1>
         <p>
           {confirmed
             ? t(lang, "receipt", { email: order.email })
-            : cancelledAfterPay
-              ? t(lang, "cancelledBody", { email: contact, code: order.code })
-              : review
-                ? t(lang, "reviewBody", { email: contact, code: order.code })
-                : failed
-                  ? t(lang, "failedBody")
-                  : t(lang, "pendingBody")}
+            : cod
+              ? t(lang, "codBody", { email: order.email })
+              : cancelledAfterPay
+                ? t(lang, "cancelledBody", { email: contact, code: order.code })
+                : review
+                  ? t(lang, "reviewBody", { email: contact, code: order.code })
+                  : failed
+                    ? t(lang, "failedBody")
+                    : t(lang, "pendingBody")}
         </p>
       </div>
 
@@ -107,10 +115,23 @@ export default async function SuccessPage({ searchParams }: Props) {
             {order.payment.expireDate ? `　期限 ${order.payment.expireDate}` : ""}
           </p>
         ) : null}
-        <p className="fine">
-          {t(lang, "shippingTo")} {order.name}, {order.address.line1}
-          {order.address.line2 ? `, ${order.address.line2}` : ""}, {order.address.city} {order.address.postalCode}, {order.address.country}
-        </p>
+        {pickup ? (
+          <p className="fine">
+            {t(lang, "pickupStore")}
+            {pickup.storeType ? `（${pickup.storeType}）` : ""}：{pickup.storeName}
+            {pickup.storeCode ? `　${pickup.storeCode}` : ""}
+            {pickup.storeAddr ? `　${pickup.storeAddr}` : ""}
+            <br />
+            {pickup.cvscomName || order.name}
+            {pickup.cvscomPhone || order.phone ? `　${pickup.cvscomPhone || order.phone}` : ""}
+            {pickup.tradeType === "1" || cod ? "　取貨付款" : pickup.tradeType === "3" ? "　取貨不付款" : ""}
+          </p>
+        ) : (
+          <p className="fine">
+            {t(lang, "cvsPickup")} · {order.name}
+            {order.phone ? `　${order.phone}` : ""}
+          </p>
+        )}
       </div>
 
       <div className="center">

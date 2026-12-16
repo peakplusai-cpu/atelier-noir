@@ -10,7 +10,7 @@ export default function PaymentStatus({ code, token, status }: { code: string; t
   const cleared = useRef(false);
 
   useEffect(() => {
-    const settled = status === "paid" || status === "shipped" || status === "completed" || status === "review";
+    const settled = status === "paid" || status === "shipped" || status === "completed" || status === "review" || status === "cod";
     if (ready && !cleared.current && settled) {
       cleared.current = true;
       clear();

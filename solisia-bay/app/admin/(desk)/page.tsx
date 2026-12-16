@@ -21,7 +21,7 @@ export default async function DashboardPage() {
   }
   const shop = await getShop();
   const published = shop.products.filter((product) => (product.status ?? "published") === "published");
-  const open = orders.filter((order) => order.status === "paid" || order.status === "shipped");
+  const open = orders.filter((order) => order.status === "cod" || order.status === "paid" || order.status === "shipped");
   const revenue = orders.filter((order) => order.status === "paid" || order.status === "shipped" || order.status === "completed").reduce((sum, order) => sum + (order.baseTotal || (order.currency === "TWD" ? order.total : 0)), 0);
   const customers = new Set(orders.map((order) => order.email.toLowerCase())).size;
   const low = published.filter((product) => {

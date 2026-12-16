@@ -114,6 +114,8 @@ test("cart storage drops invalid lines and caps duplicates", () => {
 test("order transitions cannot skip payment or unship", () => {
   assert.equal(canTransition("pending", "cancelled"), true);
   assert.equal(canTransition("pending", "paid"), false);
+  assert.equal(canTransition("cod", "shipped"), true);
+  assert.equal(canTransition("cod", "paid"), false);
   assert.equal(canTransition("paid", "shipped"), true);
   assert.equal(canTransition("shipped", "cancelled"), false);
   assert.equal(canTransition("review", "shipped"), false);
