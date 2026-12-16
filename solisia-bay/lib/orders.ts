@@ -3,11 +3,13 @@ import { dirname, join } from "path";
 import { randomBytes } from "crypto";
 import { withLock } from "./lock";
 import { isOrderStatus, type OrderStatus } from "./order-status";
+import type { CvsPickup } from "./newebpay";
 import type { PricedItem } from "./pricing";
 import { SITE } from "./site";
 import { supabaseAdmin, supabaseConfigured } from "./supabase";
 
 export type { OrderStatus } from "./order-status";
+export type { CvsPickup } from "./newebpay";
 export type OrderItem = PricedItem;
 
 export type ShippingAddress = {
@@ -55,6 +57,8 @@ export type Order = {
   shipThreshold: number;
   shipFlat: number;
   payment?: { method: string; bankCode?: string; codeNo?: string; expireDate?: string; tradeNo?: string } | null;
+  /** NewebPay CVSCOM store chosen on the MPG page. */
+  pickup?: CvsPickup | null;
 };
 
 const TABLE = "solisia_orders";
@@ -129,6 +133,7 @@ function fromRow(r: Row): Order {
     displayTotal: Number(meta.displayTotal ?? r.total),
     fxRate: Number(meta.fxRate ?? (r.currency === "TWD" ? 1 : 0)),
     payment: meta.payment && typeof meta.payment === "object" ? (meta.payment as Order["payment"]) : null,
+    pickup: meta.pickup && typeof meta.pickup === "object" ? (meta.pickup as CvsPickup) : null,
   };
 }
 
@@ -167,6 +172,7 @@ function toRow(o: Order): Row {
       displayTotal: o.displayTotal,
       fxRate: o.fxRate,
       payment: o.payment ?? null,
+      pickup: o.pickup ?? null,
     },
   };
 }
@@ -330,7 +336,23 @@ export async function getOrder(code: string): Promise<Order | null> {
 }
 
 type Patch = Partial<
-  Pick<Order, "status" | "paymentOrderId" | "paymentCaptureId" | "amountPaidCents" | "paidAt" | "stockHeld" | "discount" | "coupon" | "promoId" | "shippingWaived" | "shipThreshold" | "shipFlat" | "payment">
+  Pick<
+    Order,
+    | "status"
+    | "paymentOrderId"
+    | "paymentCaptureId"
+    | "amountPaidCents"
+    | "paidAt"
+    | "stockHeld"
+    | "discount"
+    | "coupon"
+    | "promoId"
+    | "shippingWaived"
+    | "shipThreshold"
+    | "shipFlat"
+    | "payment"
+    | "pickup"
+  >
 >;
 
 export type UpdateGuard = {
@@ -360,7 +382,8 @@ export async function updateOrder(code: string, patch: Patch, onlyFrom?: OrderSt
       patch.shippingWaived !== undefined ||
       patch.shipThreshold !== undefined ||
       patch.shipFlat !== undefined ||
-      patch.payment !== undefined
+      patch.payment !== undefined ||
+      patch.pickup !== undefined
     ) {
       const current = await getOrder(code);
       row.meta = {
@@ -379,6 +402,7 @@ export async function updateOrder(code: string, patch: Patch, onlyFrom?: OrderSt
         displayTotal: current?.displayTotal ?? 0,
         fxRate: current?.fxRate ?? 1,
         payment: patch.payment !== undefined ? patch.payment : current?.payment ?? null,
+        pickup: patch.pickup !== undefined ? patch.pickup : current?.pickup ?? null,
       };
     }
     let query = supabaseAdmin().from(TABLE).update(row).eq("code", code);

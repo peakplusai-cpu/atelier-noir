@@ -24,7 +24,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       email,
       name: mine[0]?.name ?? email,
       count: mine.length,
-      open: mine.filter((order) => order.status === "paid" || order.status === "shipped").length,
+      open: mine.filter((order) => order.status === "cod" || order.status === "paid" || order.status === "shipped").length,
       spent: mine.filter((order) => order.status === "paid" || order.status === "shipped" || order.status === "completed").reduce((sum, order) => sum + (order.baseTotal || (order.currency === "TWD" ? order.total : 0)), 0),
       last: mine[0]?.createdAt ?? "",
     }))

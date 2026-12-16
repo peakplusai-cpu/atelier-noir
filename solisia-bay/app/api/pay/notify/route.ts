@@ -1,5 +1,5 @@
 import { getOrder, updateOrder } from "@/lib/orders";
-import { isNumberNotice, isPaidNotice, newebpayConfig, openTrade, type ParsedTrade } from "@/lib/newebpay";
+import { isCvscomCodNotice, isNumberNotice, isPaidNotice, newebpayConfig, openTrade, type ParsedTrade } from "@/lib/newebpay";
 
 export const dynamic = "force-dynamic";
 
@@ -7,8 +7,33 @@ export async function applyTrade(trade: ParsedTrade): Promise<Response> {
   const order = await getOrder(trade.orderNo);
   if (!order) return new Response("missing", { status: 404 });
   if (Math.round(order.total) !== trade.amount) return new Response("amount", { status: 400 });
-  if (order.status === "paid" || order.status === "shipped" || order.status === "completed") return new Response("OK");
+
+  const pickup = trade.pickup ?? undefined;
+  const paymentBase = {
+    method: trade.paymentType,
+    tradeNo: trade.tradeNo,
+    bankCode: trade.bankCode || undefined,
+    codeNo: trade.codeNo || undefined,
+    expireDate: trade.expireDate || undefined,
+  };
+
+  if (order.status === "paid" || order.status === "completed") {
+    if (pickup) await updateOrder(order.code, { pickup });
+    return new Response("OK");
+  }
+
   if (isPaidNotice(trade)) {
+    if (order.status === "shipped") {
+      await updateOrder(order.code, {
+        paymentOrderId: trade.tradeNo || order.paymentOrderId,
+        paymentCaptureId: trade.tradeNo || order.paymentCaptureId,
+        amountPaidCents: trade.amount * 100,
+        paidAt: new Date().toISOString(),
+        payment: paymentBase,
+        ...(pickup ? { pickup } : {}),
+      });
+      return new Response("OK");
+    }
     await updateOrder(
       order.code,
       {
@@ -17,23 +42,39 @@ export async function applyTrade(trade: ParsedTrade): Promise<Response> {
         paymentCaptureId: trade.tradeNo || order.paymentCaptureId,
         amountPaidCents: trade.amount * 100,
         paidAt: new Date().toISOString(),
-        payment: { method: trade.paymentType, tradeNo: trade.tradeNo },
+        payment: paymentBase,
+        ...(pickup ? { pickup } : {}),
       },
-      ["pending", "review"]
+      ["pending", "review", "cod"]
     );
     return new Response("OK");
   }
+
+  if (isCvscomCodNotice(trade)) {
+    await updateOrder(
+      order.code,
+      {
+        status: "cod",
+        paymentOrderId: trade.tradeNo || order.paymentOrderId,
+        payment: { method: "CVSCOM", tradeNo: trade.tradeNo || undefined },
+        ...(pickup ? { pickup } : {}),
+      },
+      ["pending", "cod"]
+    );
+    return new Response("OK");
+  }
+
   if (isNumberNotice(trade)) {
     await updateOrder(order.code, {
       paymentOrderId: trade.tradeNo || order.paymentOrderId,
-      payment: {
-        method: trade.paymentType,
-        bankCode: trade.bankCode,
-        codeNo: trade.codeNo,
-        expireDate: trade.expireDate,
-        tradeNo: trade.tradeNo,
-      },
+      payment: paymentBase,
+      ...(pickup ? { pickup } : {}),
     });
+    return new Response("OK");
+  }
+
+  if (pickup) {
+    await updateOrder(order.code, { pickup, payment: { ...paymentBase, method: trade.paymentType || order.payment?.method || "CVSCOM" } });
   }
   return new Response("OK");
 }

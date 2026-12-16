@@ -56,7 +56,7 @@ export default async function OrderPage({ params }: Props) {
           </p>
         </div>
         <div>
-          <h2>收件</h2>
+          <h2>取貨</h2>
           <p>
             {order.name}
             <br />
@@ -68,10 +68,36 @@ export default async function OrderPage({ params }: Props) {
               </>
             )}
             <br />
-            {address}
+            {order.pickup ? (
+              <>
+                超商取貨
+                {order.pickup.storeType ? `（${order.pickup.storeType}）` : ""}
+                <br />
+                {order.pickup.storeName}
+                {order.pickup.storeCode ? `　${order.pickup.storeCode}` : ""}
+                <br />
+                {order.pickup.storeAddr}
+                <br />
+                取貨人 {order.pickup.cvscomName || order.name}
+                {order.pickup.cvscomPhone || order.phone ? `　${order.pickup.cvscomPhone || order.phone}` : ""}
+                <br />
+                {order.pickup.tradeType === "1" || order.status === "cod" ? "取貨付款（貨到付款）" : order.pickup.tradeType === "3" ? "取貨不付款（已線上付款）" : "超商取貨"}
+                {order.pickup.lgsNo ? (
+                  <>
+                    <br />
+                    物流編號 {order.pickup.lgsNo}
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <>超商取貨（門市尚未回傳）{address ? <><br />{address}</> : null}</>
+            )}
           </p>
           {order.paymentCaptureId && <p className="fine">金流交易編號 {order.paymentCaptureId}</p>}
           {order.payment?.codeNo && <p className="fine">繳費代碼 {order.payment.codeNo}{order.payment.bankCode ? `　銀行 ${order.payment.bankCode}` : ""}</p>}
+          {order.status === "cod" && (
+            <p className="fine">取貨付款訂單：買家會在超商取貨時付款。可先出貨到門市，勿標成已付款。</p>
+          )}
           {order.paymentCaptureId && order.status === "pending" && (
             <p className="form-error">已有金流交易編號，但訂單仍是待付款。請勿出貨，先到藍新後台核對。</p>
           )}

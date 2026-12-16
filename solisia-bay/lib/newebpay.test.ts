@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decryptTradeInfo, encryptPlain, encryptTradeInfo, isNumberNotice, isPaidNotice, openTrade, parseTrade, tradeSha, tradeShaMatches } from "./newebpay.ts";
+import {
+  buildMpgForm,
+  decryptTradeInfo,
+  encryptPlain,
+  encryptTradeInfo,
+  isCvscomCodNotice,
+  isNumberNotice,
+  isPaidNotice,
+  openTrade,
+  parseTrade,
+  tradeSha,
+  tradeShaMatches,
+} from "./newebpay.ts";
 
 const key = "12345678901234567890123456789012";
 const iv = "1234567890123456";
@@ -50,4 +62,69 @@ test("a notify opens only with a matching TradeSha and distinguishes payment fro
   assert.equal(isPaidNotice(numbered), false);
   assert.equal(isNumberNotice(numbered), true);
   assert.equal(numbered.amount === 81, false);
+});
+
+test("MPG enables CVS pickup with card and Apple Pay only", () => {
+  const form = buildMpgForm({
+    config: { merchantId: "MS123", hashKey: key, hashIv: iv, env: "sandbox" },
+    orderNo: "SB_261217_ABCDEF",
+    amount: 449,
+    email: "buyer@example.com",
+    itemDesc: "CLACK",
+    timestamp: 1700000000,
+  });
+  const plain = decryptTradeInfo(form.fields.TradeInfo, key, iv);
+  assert.match(plain, /CREDIT=1/);
+  assert.match(plain, /APPLEPAY=1/);
+  assert.match(plain, /CVSCOM=3/);
+  assert.doesNotMatch(plain, /VACC=/);
+  assert.doesNotMatch(plain, /(?:^|&)CVS=/);
+});
+
+test("CVSCOM 取貨付款 is not paid until PayTime arrives", () => {
+  const opened = parseTrade(
+    JSON.stringify({
+      Status: "SUCCESS",
+      Message: "取號成功",
+      Result: {
+        MerchantOrderNo: "SB_261217_ABCDEF",
+        Amt: 449,
+        PaymentType: "CVSCOM",
+        TradeType: 1,
+        StoreCode: "123456",
+        StoreName: "台北門市",
+        StoreType: "全家",
+        StoreAddr: "台北市中正區",
+        CVSCOMName: "王小明",
+        CVSCOMPhone: "0912345678",
+        LgsNo: "C2C123",
+      },
+    })
+  );
+  assert.ok(opened);
+  assert.equal(isPaidNotice(opened), false);
+  assert.equal(isCvscomCodNotice(opened), true);
+  assert.equal(opened.pickup?.storeCode, "123456");
+  assert.equal(opened.pickup?.storeName, "台北門市");
+  assert.equal(opened.pickup?.cvscomPhone, "0912345678");
+
+  const paidAtStore = parseTrade(
+    JSON.stringify({
+      Status: "SUCCESS",
+      Message: "支付成功",
+      Result: {
+        MerchantOrderNo: "SB_261217_ABCDEF",
+        Amt: 449,
+        PaymentType: "CVSCOM",
+        TradeType: 1,
+        PayTime: "2026-12-20 18:00:00",
+        TradeNo: "T99",
+        StoreCode: "123456",
+        StoreName: "台北門市",
+      },
+    })
+  );
+  assert.ok(paidAtStore);
+  assert.equal(isPaidNotice(paidAtStore), true);
+  assert.equal(isCvscomCodNotice(paidAtStore), false);
 });
