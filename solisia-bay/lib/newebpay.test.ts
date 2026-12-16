@@ -64,7 +64,9 @@ test("a notify opens only with a matching TradeSha and distinguishes payment fro
   assert.equal(numbered.amount === 81, false);
 });
 
-test("MPG enables CVS pickup with card and Apple Pay only", () => {
+test("MPG enables CVS pickup with card; Apple Pay only when NEWEBPAY_APPLEPAY=1", () => {
+  const prev = process.env.NEWEBPAY_APPLEPAY;
+  delete process.env.NEWEBPAY_APPLEPAY;
   const form = buildMpgForm({
     config: { merchantId: "MS123", hashKey: key, hashIv: iv, env: "sandbox" },
     orderNo: "SB_261217_ABCDEF",
@@ -75,10 +77,23 @@ test("MPG enables CVS pickup with card and Apple Pay only", () => {
   });
   const plain = decryptTradeInfo(form.fields.TradeInfo, key, iv);
   assert.match(plain, /CREDIT=1/);
-  assert.match(plain, /APPLEPAY=1/);
   assert.match(plain, /CVSCOM=3/);
+  assert.doesNotMatch(plain, /APPLEPAY=/);
   assert.doesNotMatch(plain, /VACC=/);
   assert.doesNotMatch(plain, /(?:^|&)CVS=/);
+
+  process.env.NEWEBPAY_APPLEPAY = "1";
+  const withApple = buildMpgForm({
+    config: { merchantId: "MS123", hashKey: key, hashIv: iv, env: "sandbox" },
+    orderNo: "SB_261217_ABCDEF",
+    amount: 449,
+    email: "buyer@example.com",
+    itemDesc: "CLACK",
+    timestamp: 1700000000,
+  });
+  assert.match(decryptTradeInfo(withApple.fields.TradeInfo, key, iv), /APPLEPAY=1/);
+  if (prev === undefined) delete process.env.NEWEBPAY_APPLEPAY;
+  else process.env.NEWEBPAY_APPLEPAY = prev;
 });
 
 test("CVSCOM 取貨付款 is not paid until PayTime arrives", () => {
