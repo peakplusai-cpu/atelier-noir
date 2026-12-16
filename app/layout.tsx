@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ChatGate } from "@/components/ChatGate";
 import "./globals.css";
 import {
   SITE_DESCRIPTION,
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         {children}
         <div className="grain" aria-hidden />
+        <ChatGate />
       </body>
     </html>
   );
