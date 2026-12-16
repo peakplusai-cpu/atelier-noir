@@ -82,10 +82,15 @@ export type GatewayForm = {
 };
 
 /**
- * MPG for Taiwan CVS pickup only: online card/Apple Pay plus store COD.
+ * MPG for Taiwan CVS pickup only: online card plus store COD.
  * CVSCOM=3 lets the buyer pick 取貨付款 or 取貨不付款 and the store on NewebPay.
- * APPLEPAY=1 is ignored by NewebPay when the shop has not enabled Apple Pay.
+ * Do not send APPLEPAY unless the merchant has enabled it — NewebPay returns
+ * MPG02003 when APPLEPAY=1 and the service is off. Opt in with NEWEBPAY_APPLEPAY=1.
  */
+export function applePayEnabled(): boolean {
+  return process.env.NEWEBPAY_APPLEPAY?.trim() === "1";
+}
+
 export function buildMpgForm(input: {
   config: NewebPayConfig;
   orderNo: string;
@@ -107,13 +112,13 @@ export function buildMpgForm(input: {
     Email: input.email,
     LoginType: 0,
     CREDIT: 1,
-    APPLEPAY: 1,
     CVSCOM: 3,
     ReturnURL: `${origin}/api/pay/return`,
     NotifyURL: `${origin}/api/pay/notify`,
     CustomerURL: `${origin}/api/pay/customer`,
     ClientBackURL: `${origin}/checkout`,
   };
+  if (applePayEnabled()) params.APPLEPAY = 1;
   const tradeInfo = encryptTradeInfo(params, input.config.hashKey, input.config.hashIv);
   return {
     action: gatewayUrl(input.config.env),
