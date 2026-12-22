@@ -33,7 +33,7 @@ export function contentSecurityPolicy(storageOrigin = supabaseStorageOrigin()): 
     "style-src 'self' 'unsafe-inline'",
     `img-src ${img.join(" ")}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${storageOrigin ? ` ${storageOrigin}` : ""}`,
     "frame-src 'none'",
     "worker-src 'self' blob:",
   ].join("; ");

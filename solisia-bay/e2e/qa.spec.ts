@@ -7,6 +7,7 @@ test("security headers allow only this Supabase project for images", async ({ re
   const response = await request.get("/");
   const csp = response.headers()["content-security-policy"] ?? "";
   expect(csp).toContain(storageOrigin);
+  expect(csp).toMatch(new RegExp(`connect-src [^;]*${storageOrigin.replace(/\./g, "\\.")}`));
   expect(csp).not.toContain("*.supabase.co");
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
   expect(response.headers()["x-frame-options"]).toBe("DENY");

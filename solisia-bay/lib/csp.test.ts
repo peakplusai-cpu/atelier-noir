@@ -11,6 +11,7 @@ test("supabase image host is the exact project origin", () => {
   assert.equal(supabaseStorageOrigin(""), "");
   const csp = contentSecurityPolicy(origin);
   assert.match(csp, new RegExp(`img-src [^;]*${origin.replace(/\./g, "\\.")}`));
+  assert.match(csp, new RegExp(`connect-src [^;]*${origin.replace(/\./g, "\\.")}`));
   assert.equal(csp.includes("*.supabase.co"), false);
   assert.equal(contentSecurityPolicy("").includes(origin), false);
 });

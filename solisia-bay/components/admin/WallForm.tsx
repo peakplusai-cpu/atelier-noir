@@ -50,7 +50,7 @@ export function WallForm({ posts, products }: { posts: WallPost[]; products: Pro
         ))}
       </div>
       <button type="button" className="btn btn-outline" onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? "上傳中…" : "上傳照片"}</button>
-      <p className="fine">手機原圖會先自動縮小再上傳。</p>
+      <p className="fine">單張最大 25MB，手機原圖可以直接上傳。</p>
       <input ref={fileRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" multiple onChange={(e) => void upload(e.target.files)} />
       {uploadError && <p className="form-error">{uploadError}</p>}
       {message && <p className="fine">{message}</p>}

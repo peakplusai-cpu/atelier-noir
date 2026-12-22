@@ -193,7 +193,7 @@ export function ProductForm({ product }: { product?: Product }) {
           ))}
         </div>
         <button type="button" className="btn btn-outline" onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? "上傳中…" : "上傳圖片"}</button>
-        <p className="fine">手機原圖會先自動縮小再上傳。一次可選多張。</p>
+        <p className="fine">單張最大 25MB，手機原圖可以直接上傳。一次可選多張。</p>
         <input ref={fileRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" multiple onChange={(e) => void upload(e.target.files)} />
         {uploadError && <p className="form-error">{uploadError}</p>}
       </section>
