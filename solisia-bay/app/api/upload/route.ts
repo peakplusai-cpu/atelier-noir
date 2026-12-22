@@ -10,6 +10,7 @@ import { UPLOAD_BUCKET } from "@/lib/shop";
 import { supabaseAdmin, supabaseConfigured } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 export async function POST(request: Request) {
   if (!originAllowed(request)) return apiJson({ error: "unauthorized" }, 403);
@@ -17,10 +18,15 @@ export async function POST(request: Request) {
   if (!rateLimit(`upload:${clientIpFrom(request.headers)}`, 30, 10 * 60 * 1000).ok) {
     return apiJson({ error: "上傳太頻繁，請稍後再試" }, 429);
   }
-  const form = await request.formData();
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return apiJson({ error: "圖片太大或上傳中斷，請再試一次。" }, 413);
+  }
   const file = form.get("file");
   if (!(file instanceof File)) return apiJson({ error: "缺少圖片" }, 400);
-  if (file.size > 4 * 1024 * 1024) return apiJson({ error: "單張圖片請小於 4MB" }, 400);
+  if (file.size > 4 * 1024 * 1024) return apiJson({ error: "單張圖片請小於 4MB。後台會先自動縮小，若仍失敗請換一張圖。" }, 400);
   const buffer = Buffer.from(await file.arrayBuffer());
   const kind = sniffImage(buffer);
   if (!kind) return apiJson({ error: "只接受 JPG、PNG、WebP、GIF" }, 400);

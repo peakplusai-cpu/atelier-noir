@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { saveWall } from "@/app/actions/catalog";
+import { postAdminImage } from "@/lib/prepare-upload";
 import type { WallPost } from "@/lib/promos";
 import type { Product } from "@/lib/types";
 
@@ -17,16 +18,17 @@ export function WallForm({ posts, products }: { posts: WallPost[]; products: Pro
     setUploading(true);
     setUploadError("");
     const added: WallPost[] = [];
-    for (const file of Array.from(files)) {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body });
-      const json = (await res.json()) as { url?: string; error?: string };
-      if (json.url) added.push({ id: "", image: json.url, caption: "", slug: "", published: true, createdAt: new Date().toISOString() });
-      else setUploadError(json.error ?? "上傳失敗");
+    try {
+      for (const file of Array.from(files)) {
+        const url = await postAdminImage(file);
+        added.push({ id: "", image: url, caption: "", slug: "", published: true, createdAt: new Date().toISOString() });
+      }
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "上傳失敗");
     }
     setItems((list) => [...list, ...added].slice(0, 24));
     setUploading(false);
+    if (fileRef.current) fileRef.current.value = "";
   }
 
   return (
@@ -48,7 +50,8 @@ export function WallForm({ posts, products }: { posts: WallPost[]; products: Pro
         ))}
       </div>
       <button type="button" className="btn btn-outline" onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? "上傳中…" : "上傳照片"}</button>
-      <input ref={fileRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(e) => void upload(e.target.files)} />
+      <p className="fine">手機原圖會先自動縮小再上傳。</p>
+      <input ref={fileRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" multiple onChange={(e) => void upload(e.target.files)} />
       {uploadError && <p className="form-error">{uploadError}</p>}
       {message && <p className="fine">{message}</p>}
       <button className="btn btn-solid" disabled={pending}>{pending ? "儲存中…" : "儲存動態牆"}</button>
