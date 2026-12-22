@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
 import { saveProduct } from "@/app/actions/catalog";
 import { MAGAZINE_COVER, MAGAZINE_ISSUES, MEN_SIZES, STYLE_LABELS, WOMEN_SIZES, isMagazine, selectionCombos, variantKey } from "@/lib/catalog";
+import { postAdminImage } from "@/lib/prepare-upload";
 import type { Colorway, Gender, Product, ProductKind, StyleKey } from "@/lib/types";
 
 const STYLES = (Object.keys(STYLE_LABELS) as StyleKey[]).filter((key) => key !== "magazine");
@@ -87,13 +88,12 @@ export function ProductForm({ product }: { product?: Product }) {
     setUploading(true);
     setUploadError("");
     const urls: string[] = [];
-    for (const file of Array.from(files)) {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body });
-      const json = (await res.json()) as { url?: string; error?: string };
-      if (json.url) urls.push(json.url);
-      else setUploadError(json.error ?? "上傳失敗");
+    try {
+      for (const file of Array.from(files)) {
+        urls.push(await postAdminImage(file));
+      }
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "上傳失敗");
     }
     setPhotos((list) => [...list, ...urls].slice(0, 8));
     setUploading(false);
@@ -193,7 +193,8 @@ export function ProductForm({ product }: { product?: Product }) {
           ))}
         </div>
         <button type="button" className="btn btn-outline" onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? "上傳中…" : "上傳圖片"}</button>
-        <input ref={fileRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(e) => void upload(e.target.files)} />
+        <p className="fine">單張最大 25MB，手機原圖可以直接上傳。一次可選多張。</p>
+        <input ref={fileRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" multiple onChange={(e) => void upload(e.target.files)} />
         {uploadError && <p className="form-error">{uploadError}</p>}
       </section>
       {error && <p className="form-error" role="alert">{error}</p>}
