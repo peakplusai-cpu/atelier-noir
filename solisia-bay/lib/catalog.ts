@@ -1,7 +1,10 @@
-import type { Colorway, Gender, ModelRef, Product, SizeSelector, StyleKey } from "./types";
+import type { Colorway, Gender, ModelRef, Product, ProductKind, SizeSelector, StyleKey } from "./types";
 
 export const WOMEN_SIZES = ["XS", "S", "M", "L", "XL"];
 export const MEN_SIZES = ["S", "M", "L", "XL", "XXL"];
+/** Default magazine variant when the admin leaves 期數 blank. */
+export const MAGAZINE_ISSUES = ["單冊"];
+export const MAGAZINE_COVER: Colorway = { name: "封面", hex: "#111111" };
 
 const womenSize: SizeSelector = { key: "size", label: "Size", options: WOMEN_SIZES };
 const menSize: SizeSelector = { key: "size", label: "Size", options: MEN_SIZES };
@@ -133,6 +136,7 @@ export const STYLE_LABELS: Record<StyleKey, string> = {
   pants: "Pants",
   shorts: "Shorts",
   accessory: "Accessories",
+  magazine: "Magazine",
 };
 
 export function styleLabel(style: string): string {
@@ -144,11 +148,20 @@ export const GENDER_LABELS: Record<Gender, string> = {
   men: "Men",
 };
 
-export const COLLECTIONS: Record<string, { title: string; gender?: Gender }> = {
+export const COLLECTIONS: Record<string, { title: string; gender?: Gender; kind?: ProductKind }> = {
   all: { title: "全部" },
   women: { title: "女裝 Women", gender: "women" },
   men: { title: "男裝 Men", gender: "men" },
+  magazines: { title: "雜誌", kind: "magazine" },
 };
+
+export function productKind(product: { kind?: string; style?: string }): ProductKind {
+  return product.kind === "magazine" || product.style === "magazine" ? "magazine" : "apparel";
+}
+
+export function isMagazine(product: { kind?: string; style?: string }): boolean {
+  return productKind(product) === "magazine";
+}
 
 export function productBrand(product: Product): string {
   return typeof product.brand === "string" ? product.brand.trim().slice(0, 40) : "";
@@ -175,7 +188,8 @@ export function getProduct(slug: string): Product | undefined {
   return products.find((p) => p.slug === slug);
 }
 
-export function productGenders(product: { gender?: string; genders?: string[] }): Gender[] {
+export function productGenders(product: { gender?: string; genders?: string[]; kind?: string; style?: string }): Gender[] {
+  if (isMagazine(product)) return [];
   const listed = Array.isArray(product.genders)
     ? product.genders.filter((gender): gender is Gender => gender === "women" || gender === "men")
     : [];
@@ -184,8 +198,11 @@ export function productGenders(product: { gender?: string; genders?: string[] })
 }
 
 export function productsFor(handle: string, source: Product[] = products): Product[] {
-  const gender = COLLECTIONS[handle]?.gender;
-  return gender ? source.filter((product) => productGenders(product).includes(gender)) : source;
+  const collection = COLLECTIONS[handle];
+  if (collection?.kind === "magazine") return source.filter((product) => isMagazine(product));
+  const gender = collection?.gender;
+  if (gender) return source.filter((product) => !isMagazine(product) && productGenders(product).includes(gender));
+  return source;
 }
 
 /** Later catalog entries are newer. Home shows those first. */
@@ -207,6 +224,15 @@ export function productSizes(p: Product): string[] {
 export function sizeLabel(p: Product, sizes: Record<string, string>): string {
   if (p.selectors.length === 1) return sizes[p.selectors[0].key] ?? "";
   return p.selectors.map((s) => `${s.label.replace(" size", "")} ${sizes[s.key] ?? ""}`).join(" / ");
+}
+
+/** Pre-select a selector that has only one option, so a single-issue magazine can be added without an extra tap. */
+export function defaultSelection(p: Product): Record<string, string> {
+  const sizes: Record<string, string> = {};
+  for (const selector of p.selectors) {
+    if (selector.options.length === 1) sizes[selector.key] = selector.options[0];
+  }
+  return sizes;
 }
 
 export function validateSelection(p: Product, colorName: string, sizes: Record<string, string>): boolean {

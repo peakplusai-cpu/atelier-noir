@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import ProductImage from "./ProductImage";
-import { productBrand, productTags } from "@/lib/catalog";
+import { isMagazine, productBrand, productTags } from "@/lib/catalog";
 import { convertAmount } from "@/lib/fx";
 import { colorLabel, localizedName, styleText, t } from "@/lib/i18n";
 import { formatMoney, savings } from "@/lib/money";
@@ -68,8 +68,8 @@ export default function ProductCard({ product, priority }: { product: Product; p
             {styleText(product.style, lang)}
             {productTags(product).length > 0 ? ` · ${productTags(product).join(" / ")}` : ""}
           </span>
-          <span className="swatches" role="group" aria-label={t(lang, "colour")}>
-            {product.colors.map((c) => (
+          <span className="swatches" role="group" aria-label={t(lang, isMagazine(product) ? "cover" : "colour")}>
+            {(isMagazine(product) && product.colors.length < 2 ? [] : product.colors).map((c) => (
               <button
                 key={c.name}
                 type="button"

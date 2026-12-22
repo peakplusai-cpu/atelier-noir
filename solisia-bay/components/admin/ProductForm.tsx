@@ -3,16 +3,20 @@
 import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
 import { saveProduct } from "@/app/actions/catalog";
-import { MEN_SIZES, STYLE_LABELS, WOMEN_SIZES, selectionCombos, variantKey } from "@/lib/catalog";
-import type { Colorway, Gender, Product, StyleKey } from "@/lib/types";
+import { MAGAZINE_COVER, MAGAZINE_ISSUES, MEN_SIZES, STYLE_LABELS, WOMEN_SIZES, isMagazine, selectionCombos, variantKey } from "@/lib/catalog";
+import type { Colorway, Gender, Product, ProductKind, StyleKey } from "@/lib/types";
 
-const STYLES = Object.keys(STYLE_LABELS) as StyleKey[];
+const STYLES = (Object.keys(STYLE_LABELS) as StyleKey[]).filter((key) => key !== "magazine");
 type CategoryChoice = Gender | "unisex";
 
 function initialCategory(product?: Product): CategoryChoice {
   const listed = product?.genders ?? [];
   if (listed.includes("women") && listed.includes("men")) return "unisex";
   return product?.gender === "men" ? "men" : "women";
+}
+
+function initialKind(product?: Product): ProductKind {
+  return product && isMagazine(product) ? "magazine" : "apparel";
 }
 
 export function ProductForm({ product }: { product?: Product }) {
@@ -23,11 +27,13 @@ export function ProductForm({ product }: { product?: Product }) {
   const [details, setDetails] = useState((product?.details ?? []).join("\n"));
   const [price, setPrice] = useState(product ? String(product.price) : "");
   const [compareAt, setCompareAt] = useState(product?.compareAt ? String(product.compareAt) : "");
+  const [kind, setKind] = useState<ProductKind>(initialKind(product));
   const [gender, setGender] = useState<CategoryChoice>(initialCategory(product));
-  const [style, setStyle] = useState<StyleKey>(product && product.style in STYLE_LABELS ? product.style : "tee");
+  const [style, setStyle] = useState<StyleKey>(product && product.style in STYLE_LABELS && product.style !== "magazine" ? product.style : "tee");
   const [colors, setColors] = useState<Colorway[]>(product?.colors ?? [{ name: "", hex: "#C5A059" }]);
   const [herSizes, setHerSizes] = useState(sizeText(product, "women"));
   const [hisSizes, setHisSizes] = useState(sizeText(product, "men"));
+  const [issues, setIssues] = useState(issueText(product));
   const [inventory, setInventory] = useState<Record<string, string>>(() => {
     const next: Record<string, string> = {};
     for (const [key, qty] of Object.entries(product?.inventory ?? {})) next[key] = String(qty);
@@ -44,9 +50,12 @@ export function ProductForm({ product }: { product?: Product }) {
 
   const draft = useMemo(() => {
     const selectors =
-      [{ key: "size", label: "Size", options: splitSizes(gender === "women" ? herSizes : hisSizes, gender === "women" ? WOMEN_SIZES : MEN_SIZES) }];
-    return { selectors, colors: colors.filter((color) => color.name.trim()) } as Pick<Product, "selectors" | "colors">;
-  }, [gender, herSizes, hisSizes, colors]);
+      kind === "magazine"
+        ? [{ key: "issue", label: "Issue", options: splitIssues(issues) }]
+        : [{ key: "size", label: "Size", options: splitSizes(gender === "women" ? herSizes : hisSizes, gender === "women" ? WOMEN_SIZES : MEN_SIZES) }];
+    const named = colors.filter((color) => color.name.trim());
+    return { selectors, colors: named.length ? named : kind === "magazine" ? [{ ...MAGAZINE_COVER }] : [] } as Pick<Product, "selectors" | "colors">;
+  }, [kind, gender, herSizes, hisSizes, issues, colors]);
 
   const slots = selectionCombos({ ...draft, selectors: draft.selectors } as Product);
 
@@ -57,11 +66,13 @@ export function ProductForm({ product }: { product?: Product }) {
     details,
     price: Number(price),
     compareAt: Number(compareAt || 0),
+    kind,
     gender,
-    style,
+    style: kind === "magazine" ? "magazine" : style,
     colors,
     herSizes,
     hisSizes,
+    issues,
     inventory,
     photos,
     status: published ? "published" : "draft",
@@ -102,18 +113,37 @@ export function ProductForm({ product }: { product?: Product }) {
         <label className="field"><span>說明</span><textarea rows={4} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} /></label>
         <label className="field"><span>細節（一行一項）</span><textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} /></label>
         <div className="field-row">
-          <label className="field"><span>分類</span>
-            <select value={gender} onChange={(e) => setGender(e.target.value as CategoryChoice)}>
-              <option value="women">女裝</option>
-              <option value="men">男裝</option>
-              <option value="unisex">女裝與男裝</option>
+          <label className="field"><span>商品類型</span>
+            <select
+              value={kind}
+              onChange={(e) => {
+                const next = e.target.value as ProductKind;
+                setKind(next);
+                if (next === "magazine" && colors.every((color) => !color.name.trim())) {
+                  setColors([{ ...MAGAZINE_COVER }]);
+                }
+              }}
+            >
+              <option value="apparel">服飾</option>
+              <option value="magazine">雜誌</option>
             </select>
           </label>
-          <label className="field"><span>款式</span>
-            <select value={style} onChange={(e) => setStyle(e.target.value as StyleKey)}>
-              {STYLES.map((key) => <option key={key} value={key}>{STYLE_LABELS[key]}</option>)}
-            </select>
-          </label>
+          {kind === "apparel" && (
+            <label className="field"><span>分類</span>
+              <select value={gender} onChange={(e) => setGender(e.target.value as CategoryChoice)}>
+                <option value="women">女裝</option>
+                <option value="men">男裝</option>
+                <option value="unisex">女裝與男裝</option>
+              </select>
+            </label>
+          )}
+          {kind === "apparel" && (
+            <label className="field"><span>款式</span>
+              <select value={style} onChange={(e) => setStyle(e.target.value as StyleKey)}>
+                {STYLES.map((key) => <option key={key} value={key}>{STYLE_LABELS[key]}</option>)}
+              </select>
+            </label>
+          )}
         </div>
       </section>
       <section className="admin-panel">
@@ -126,17 +156,19 @@ export function ProductForm({ product }: { product?: Product }) {
         <label className="check"><input type="checkbox" checked={bestseller} onChange={(e) => setBestseller(e.target.checked)} /> 熱銷</label>
       </section>
       <section className="admin-panel">
-        <h2>顏色、尺寸、庫存</h2>
+        <h2>{kind === "magazine" ? "封面、期數、庫存" : "顏色、尺寸、庫存"}</h2>
+        {kind === "magazine" && <p className="fine">雜誌不走服飾尺寸。期數留空會以「單冊」販售；多期請用逗號分隔，例如 2026-01, 2026-02。封面名稱留空會用「封面」。</p>}
         {colors.map((color, index) => (
           <div className="field-row" key={index}>
-            <label className="field"><span>顏色</span><input value={color.name} onChange={(e) => setColors((list) => list.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} /></label>
+            <label className="field"><span>{kind === "magazine" ? "封面" : "顏色"}</span><input value={color.name} onChange={(e) => setColors((list) => list.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} /></label>
             <label className="field"><span>色票</span><input type="color" value={color.hex} onChange={(e) => setColors((list) => list.map((item, i) => i === index ? { ...item, hex: e.target.value } : item))} /></label>
             <button type="button" className="link-btn" onClick={() => setColors((list) => list.filter((_, i) => i !== index))} disabled={colors.length === 1}>移除</button>
           </div>
         ))}
-        <button type="button" className="btn btn-outline" onClick={() => setColors((list) => [...list, { name: "", hex: "#1B365D" }])}>新增顏色</button>
-        {gender === "women" && <label className="field"><span>尺寸</span><input value={herSizes} onChange={(e) => setHerSizes(e.target.value)} placeholder={WOMEN_SIZES.join(", ")} /></label>}
-        {gender !== "women" && <label className="field"><span>尺寸</span><input value={hisSizes} onChange={(e) => setHisSizes(e.target.value)} placeholder={MEN_SIZES.join(", ")} /></label>}
+        <button type="button" className="btn btn-outline" onClick={() => setColors((list) => [...list, { name: "", hex: "#1B365D" }])}>{kind === "magazine" ? "新增封面" : "新增顏色"}</button>
+        {kind === "magazine" && <label className="field"><span>期數</span><input value={issues} onChange={(e) => setIssues(e.target.value)} placeholder={MAGAZINE_ISSUES.join(", ")} /></label>}
+        {kind === "apparel" && gender === "women" && <label className="field"><span>尺寸</span><input value={herSizes} onChange={(e) => setHerSizes(e.target.value)} placeholder={WOMEN_SIZES.join(", ")} /></label>}
+        {kind === "apparel" && gender !== "women" && <label className="field"><span>尺寸</span><input value={hisSizes} onChange={(e) => setHisSizes(e.target.value)} placeholder={MEN_SIZES.join(", ")} /></label>}
         <div className="stock-grid">
           {draft.colors.flatMap((color) => slots.map((slot) => {
             const key = variantKey(color.name, slot.label);
@@ -183,6 +215,17 @@ function sizeText(product: Product | undefined, who: "women" | "men"): string {
   const key = product.selectors.length > 1 ? (who === "women" ? "her" : "his") : "size";
   const found = product.selectors.find((selector) => selector.key === key);
   return (found?.options ?? (who === "women" ? WOMEN_SIZES : MEN_SIZES)).join(", ");
+}
+
+function splitIssues(value: string): string[] {
+  const list = value.split(/[,，]/).map((part) => part.trim()).filter(Boolean);
+  return list.length ? list : [...MAGAZINE_ISSUES];
+}
+
+function issueText(product: Product | undefined): string {
+  if (!product || !isMagazine(product)) return MAGAZINE_ISSUES.join(", ");
+  const found = product.selectors.find((selector) => selector.key === "issue") ?? product.selectors[0];
+  return (found?.options ?? MAGAZINE_ISSUES).join(", ");
 }
 
 function photosOf(product?: Product): string[] {

@@ -6,7 +6,7 @@ import { isStaff } from "@/lib/auth";
 import { allowedImageUrl } from "@/lib/csp";
 import { originAllowed } from "@/lib/guard";
 import { headers } from "next/headers";
-import { MEN_SIZES, WOMEN_SIZES, selectionCombos, variantKey } from "@/lib/catalog";
+import { MAGAZINE_COVER, MAGAZINE_ISSUES, MEN_SIZES, WOMEN_SIZES, selectionCombos, variantKey } from "@/lib/catalog";
 import { normalizeCoupon, type PromoKind, type PromoScope, type Promotion, type WallPost } from "@/lib/promos";
 import { defaultsFor, getShop, mutateShop, newId, slugify, type ShopSettings } from "@/lib/shop";
 import { SITE } from "@/lib/site";
@@ -50,6 +50,21 @@ function parseList(value: unknown): string[] {
     .slice(0, 12);
 }
 
+/** Magazine issues keep the admin's spelling (Vol.12, 2026-01). */
+function parseIssues(value: unknown): string[] {
+  const raw = typeof value === "string" ? value : "";
+  const seen = new Set<string>();
+  const issues: string[] = [];
+  for (const part of raw.split(/[,，]/)) {
+    const issue = part.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 40);
+    if (!issue || seen.has(issue)) continue;
+    seen.add(issue);
+    issues.push(issue);
+    if (issues.length >= 24) break;
+  }
+  return issues.length ? issues : [...MAGAZINE_ISSUES];
+}
+
 export async function saveProduct(_prev: string, form: FormData): Promise<string> {
   await guard();
   let payload: Record<string, unknown>;
@@ -61,14 +76,15 @@ export async function saveProduct(_prev: string, form: FormData): Promise<string
   const slug = text(form.get("slug"), 80);
   const name = text(payload.name, 120);
   if (name.length < 2) return "請輸入商品名稱";
-  const unisex = payload.gender === "unisex";
-  const gender = unisex ? "men" : GENDERS.includes(payload.gender as Gender) ? (payload.gender as Gender) : null;
-  const style = STYLES.includes(payload.style as StyleKey) ? (payload.style as StyleKey) : null;
+  const magazine = payload.kind === "magazine";
+  const unisex = !magazine && payload.gender === "unisex";
+  const gender = magazine ? "men" : unisex ? "men" : GENDERS.includes(payload.gender as Gender) ? (payload.gender as Gender) : null;
+  const style = magazine ? "magazine" : STYLES.includes(payload.style as StyleKey) ? (payload.style as StyleKey) : null;
   if (!gender || !style) return "請選擇分類";
   const price = Math.round(num(payload.price) * 100) / 100;
   if (price <= 0 || price > 1_000_000) return "售價必須大於 0，且不可超過 1000000";
   const compareAt = Math.round(num(payload.compareAt) * 100) / 100;
-  const colors = (Array.isArray(payload.colors) ? payload.colors : [])
+  let colors = (Array.isArray(payload.colors) ? payload.colors : [])
     .map((color) => {
       const row = color as { name?: unknown; hex?: unknown };
       const colorName = text(row.name, 40);
@@ -77,13 +93,18 @@ export async function saveProduct(_prev: string, form: FormData): Promise<string
     })
     .filter((color): color is Colorway => Boolean(color))
     .slice(0, 8);
+  if (magazine && !colors.length) colors = [{ ...MAGAZINE_COVER }];
   if (!colors.length) return "請至少設定一個顏色";
-  const selectors = selectorsFor(gender, parseList(payload.herSizes), parseList(payload.hisSizes));
-  const genders: Gender[] = unisex ? ["women", "men"] : [gender];
+  const selectors: SizeSelector[] = magazine
+    ? [{ key: "issue", label: "Issue", options: parseIssues(payload.issues) }]
+    : selectorsFor(gender, parseList(payload.herSizes), parseList(payload.hisSizes));
+  const genders: Gender[] = magazine ? [] : unisex ? ["women", "men"] : [gender];
   const inventoryIn = payload.inventory && typeof payload.inventory === "object" ? (payload.inventory as Record<string, unknown>) : {};
   const photos = (Array.isArray(payload.photos) ? payload.photos : [])
     .filter((url): url is string => typeof url === "string" && allowedImageUrl(url))
     .slice(0, 8);
+  const statusPreview = payload.status === "draft" ? "draft" : "published";
+  if (magazine && statusPreview === "published" && photos.length === 0) return "上架雜誌前請至少上傳一張封面";
   const details = text(payload.details, 2000)
     .split("\n")
     .map((line) => line.trim())
@@ -117,7 +138,9 @@ export async function saveProduct(_prev: string, form: FormData): Promise<string
       nameEn: typeof payload.nameEn === "string" ? nameEn || undefined : existing?.nameEn,
       gender,
       genders,
-      charts: unisex ? ["women", "men"] : [gender === "men" ? "men" : "women"],
+      kind: magazine ? "magazine" : "apparel",
+      charts: magazine ? [] : unisex ? ["women", "men"] : [gender === "men" ? "men" : "women"],
+      models: magazine ? [] : existing?.models ?? defaultsFor(gender, style).models,
       style,
       price,
       compareAt: compareAt > price ? compareAt : undefined,
@@ -127,6 +150,7 @@ export async function saveProduct(_prev: string, form: FormData): Promise<string
       brand: brand || undefined,
       tags: tags.length ? tags : undefined,
       details: details.length ? details : existing?.details ?? [],
+      care: magazine ? (existing?.care?.length ? existing.care : defaultsFor(gender, "magazine").care) : existing?.care ?? defaultsFor(gender, style).care,
       colors,
       selectors,
       bestseller: Boolean(payload.bestseller),
