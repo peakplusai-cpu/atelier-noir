@@ -6,7 +6,7 @@ import { ModelInfo, SizeGuidePanel, UnitToggle } from "./SizeGuide";
 import { useCart } from "./CartProvider";
 import { useCatalog } from "./CatalogProvider";
 import { Accordion, AccordionItem } from "./Accordion";
-import { productBrand, productTags, sizeLabel, stockOf } from "@/lib/catalog";
+import { defaultSelection, isMagazine, productBrand, productTags, sizeLabel, stockOf } from "@/lib/catalog";
 import { convertAmount } from "@/lib/fx";
 import { colorLabel, localizedDescription, localizedName, styleText, t } from "@/lib/i18n";
 import { formatMoney, savings } from "@/lib/money";
@@ -48,8 +48,9 @@ export default function PdpClient({ product }: { product: Product }) {
   const money = (amount: number) => formatMoney(amount, market.currency, lang);
   const threshold = formatMoney(convertAmount(settings.freeShippingThreshold, market.currency, market.rates), market.currency, lang);
   const flat = formatMoney(convertAmount(settings.flatShipping, market.currency, market.rates), market.currency, lang);
-  const [colorName, setColorName] = useState(product.colors[0].name);
-  const [sizes, setSizes] = useState<Record<string, string>>({});
+  const magazine = isMagazine(product);
+  const [colorName, setColorName] = useState(product.colors[0]?.name ?? "");
+  const [sizes, setSizes] = useState<Record<string, string>>(() => defaultSelection(product));
   const [slide, setSlide] = useState(0);
   const [unit, setUnit] = useState<Unit>("cm");
   const [guideOpen, setGuideOpen] = useState(false);
@@ -160,11 +161,12 @@ export default function PdpClient({ product }: { product: Product }) {
           {money(price)}
         </p>
 
+        {(!magazine || product.colors.length > 1) && (
         <div className="opt">
           <p className="opt-label">
-            {t(lang, "colour")}: <strong>{colorLabel(colorName, lang)}</strong>
+            {t(lang, magazine ? "cover" : "colour")}: <strong>{colorLabel(colorName, lang)}</strong>
           </p>
-          <div className="swatches swatches-lg" role="radiogroup" aria-label={t(lang, "colour")}>
+          <div className="swatches swatches-lg" role="radiogroup" aria-label={t(lang, magazine ? "cover" : "colour")}>
             {product.colors.map((c) => (
               <button
                 key={c.name}
@@ -181,21 +183,22 @@ export default function PdpClient({ product }: { product: Product }) {
             ))}
           </div>
         </div>
+        )}
 
         {product.selectors.map((sel) => (
           <div className="opt" key={sel.key}>
             <div className="opt-head">
               <p className="opt-label">
-                {sel.label === "Size" ? t(lang, "size") : sel.label}
+                {sel.key === "issue" || sel.label === "Issue" ? t(lang, "issue") : sel.label === "Size" ? t(lang, "size") : sel.label}
                 {sizes[sel.key] && <>: <strong>{sizes[sel.key]}</strong></>}
               </p>
-              {sel === product.selectors[0] && (
+              {!magazine && sel === product.selectors[0] && (
                 <button type="button" className="link-btn" onClick={() => setGuideOpen(true)}>
                   {t(lang, "sizeGuide")}
                 </button>
               )}
             </div>
-            <div className="chips" role="radiogroup" aria-label={sel.label === "Size" ? t(lang, "size") : sel.label}>
+            <div className="chips" role="radiogroup" aria-label={sel.key === "issue" ? t(lang, "issue") : sel.label === "Size" ? t(lang, "size") : sel.label}>
               {sel.options.map((o) => (
                 <button
                   key={o}
@@ -216,18 +219,20 @@ export default function PdpClient({ product }: { product: Product }) {
           </div>
         ))}
 
+        {!magazine && (
         <div className="fit-note">
           <ModelInfo models={product.models} unit={unit} />
           <UnitToggle unit={unit} onChange={setUnit} />
         </div>
+        )}
 
         <div className="pdp-buy">
           <button type="button" className="btn btn-solid btn-block" onClick={onAdd} disabled={soldOut}>
-            {soldOut ? t(lang, "soldOut") : added ? t(lang, "added") : complete ? `${t(lang, "addToBag")} \u00B7 ${money(price)}` : t(lang, "selectSize")}
+            {soldOut ? t(lang, "soldOut") : added ? t(lang, "added") : complete ? `${t(lang, "addToBag")} \u00B7 ${money(price)}` : t(lang, magazine ? "selectIssue" : "selectSize")}
           </button>
         </div>
-        {showError && !complete && <p className="form-error" role="alert">{t(lang, "chooseSize")}</p>}
-        {soldOut && <p className="form-error" role="alert">{t(lang, "sizeSoldOut")}</p>}
+        {showError && !complete && <p className="form-error" role="alert">{t(lang, magazine ? "chooseIssue" : "chooseSize")}</p>}
+        {soldOut && <p className="form-error" role="alert">{t(lang, magazine ? "issueSoldOut" : "sizeSoldOut")}</p>}
 
         <p className="pdp-desc">{description}</p>
 
@@ -239,12 +244,14 @@ export default function PdpClient({ product }: { product: Product }) {
               ))}
             </ul>
           </AccordionItem>
+          {!magazine && (
           <AccordionItem title={t(lang, "sizeFit")}>
             <ModelInfo models={product.models} unit={unit} />
             <button type="button" className="link-btn" onClick={() => setGuideOpen(true)}>
               {t(lang, "openChart", { unit: unit === "cm" ? "cm" : "inch" })}
             </button>
           </AccordionItem>
+          )}
           <AccordionItem title={t(lang, "shipping")}>
             {shippingCopy(lang, threshold, flat).map((line) => (
               <p key={line}>{line}</p>
@@ -255,7 +262,7 @@ export default function PdpClient({ product }: { product: Product }) {
               <p key={line}>{line}</p>
             ))}
           </AccordionItem>
-          <AccordionItem title={t(lang, "fabricCare")}>
+          <AccordionItem title={t(lang, magazine ? "magazineCare" : "fabricCare")}>
             <ul className="bullets">
               {product.care.map((d) => (
                 <li key={d}>{d}</li>
@@ -265,6 +272,7 @@ export default function PdpClient({ product }: { product: Product }) {
         </Accordion>
       </div>
 
+      {!magazine && (
       <div className="modal" data-open={guideOpen} role="dialog" aria-modal="true" aria-label={t(lang, "sizeGuide")} aria-hidden={!guideOpen}>
         <div className="modal-scrim" onClick={() => setGuideOpen(false)} />
         <div className="modal-card">
@@ -287,6 +295,7 @@ export default function PdpClient({ product }: { product: Product }) {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

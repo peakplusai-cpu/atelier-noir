@@ -42,6 +42,7 @@ const ART: Record<StyleKey, ArtKind[]> = {
   pants: ["pants"],
   shorts: ["shorts"],
   accessory: ["accessory"],
+  magazine: ["magazine"],
 };
 
 if (typeof window !== "undefined") {
@@ -90,6 +91,16 @@ export function publishedProducts(shop: ShopData): Product[] {
 }
 
 export function defaultsFor(gender: Gender, style: StyleKey): Pick<Product, "art" | "charts" | "models" | "finish" | "lookWith" | "care"> {
+  if (style === "magazine") {
+    return {
+      art: ["magazine"],
+      charts: [],
+      models: [],
+      finish: "solid",
+      lookWith: [],
+      care: ["請保持乾燥，避免摺頁。", "運送過程可能有輕微邊角磨損。"],
+    };
+  }
   const models = gender === "men" ? [him] : [her];
   const charts: ChartKey[] = gender === "men" ? ["men"] : ["women"];
   return { art: ART[style] ?? ["tee"], charts, models, finish: "solid", lookWith: [], care: [] };

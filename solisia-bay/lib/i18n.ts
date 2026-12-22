@@ -3,6 +3,7 @@ import type { Lang } from "./market";
 const M = {
   navWomen: { zh: "女裝", en: "Women" },
   navMen: { zh: "男裝", en: "Men" },
+  navMagazines: { zh: "雜誌", en: "Magazines" },
   navAll: { zh: "全部", en: "Shop All" },
   staff: { zh: "員工入口", en: "Staff" },
   shippingLink: { zh: "運送", en: "Shipping" },
@@ -46,6 +47,12 @@ const M = {
   selectSize: { zh: "先選尺寸", en: "Select your size" },
   chooseSize: { zh: "請先選擇尺寸。", en: "Please choose your size to continue." },
   sizeSoldOut: { zh: "這個尺寸已售完。", en: "This size is sold out." },
+  issue: { zh: "期數", en: "Issue" },
+  selectIssue: { zh: "先選期數", en: "Select an issue" },
+  chooseIssue: { zh: "請先選擇期數。", en: "Please choose an issue to continue." },
+  issueSoldOut: { zh: "這一期已售完。", en: "This issue is sold out." },
+  cover: { zh: "封面", en: "Cover" },
+  magazineCare: { zh: "保存方式", en: "Storage" },
   details: { zh: "細節", en: "Details" },
   sizeFit: { zh: "尺寸與版型", en: "Size & Fit" },
   openChart: { zh: "打開完整尺寸表（{unit}）", en: "Open the full size chart ({unit})" },
@@ -69,6 +76,7 @@ const M = {
   pants: { zh: "長褲", en: "Pants" },
   shorts: { zh: "短褲", en: "Shorts" },
   accessory: { zh: "配件", en: "Accessories" },
+  magazine: { zh: "雜誌", en: "Magazine" },
   apparel: { zh: "服飾", en: "Apparel" },
   new: { zh: "新品", en: "New" },
   save: { zh: "省 {amount}", en: "Save {amount}" },
@@ -199,6 +207,7 @@ const STYLES: Record<string, MessageKey> = {
   pants: "pants",
   shorts: "shorts",
   accessory: "accessory",
+  magazine: "magazine",
 };
 
 export function styleText(style: string, lang: Lang): string {

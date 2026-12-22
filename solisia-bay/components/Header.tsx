@@ -13,6 +13,7 @@ import { useMarket } from "./MarketProvider";
 const NAV = [
   { href: "/collection/women", key: "navWomen" },
   { href: "/collection/men", key: "navMen" },
+  { href: "/collection/magazines", key: "navMagazines" },
   { href: "/collection/all", key: "navAll" },
 ] as const;
 

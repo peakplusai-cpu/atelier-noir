@@ -1,6 +1,9 @@
 export type Gender = "women" | "men";
 
-export type StyleKey = "tee" | "shirt" | "hoodie" | "jacket" | "pants" | "shorts" | "accessory";
+/** Missing kind on older catalog rows means apparel. */
+export type ProductKind = "apparel" | "magazine";
+
+export type StyleKey = "tee" | "shirt" | "hoodie" | "jacket" | "pants" | "shorts" | "accessory" | "magazine";
 
 export type ArtKind = StyleKey;
 
@@ -25,8 +28,10 @@ export type Product = {
   /** English name. Traditional Chinese uses `name`. */
   nameEn?: string;
   gender: Gender;
-  /** Extra storefront categories. A product in both lists is unisex. */
+  /** Extra storefront categories. A product in both lists is unisex. Magazines use an empty list. */
   genders?: Gender[];
+  /** apparel (default) or magazine. */
+  kind?: ProductKind;
   style: StyleKey;
   price: number;
   compareAt?: number;

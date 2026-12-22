@@ -27,7 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = COLLECTIONS[handle];
   if (!c) return {};
   const market = await getMarket();
-  const title = handle === "women" ? t(market.lang, "navWomen") : handle === "men" ? t(market.lang, "navMen") : t(market.lang, "navAll");
+  const title =
+    handle === "women" ? t(market.lang, "navWomen") : handle === "men" ? t(market.lang, "navMen") : handle === "magazines" ? t(market.lang, "navMagazines") : t(market.lang, "navAll");
   return { title, description: "CLACK" };
 }
 
@@ -48,6 +49,7 @@ const TABS = [
   { handle: "all", label: "navAll" },
   { handle: "women", label: "navWomen" },
   { handle: "men", label: "navMen" },
+  { handle: "magazines", label: "navMagazines" },
 ] as const;
 
 export default async function CollectionPage({ params, searchParams }: Props) {
@@ -55,7 +57,8 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   const collection = COLLECTIONS[handle];
   if (!collection) notFound();
   const market = await getMarket();
-  const title = handle === "women" ? t(market.lang, "navWomen") : handle === "men" ? t(market.lang, "navMen") : t(market.lang, "navAll");
+  const title =
+    handle === "women" ? t(market.lang, "navWomen") : handle === "men" ? t(market.lang, "navMen") : handle === "magazines" ? t(market.lang, "navMagazines") : t(market.lang, "navAll");
 
   const sp = await searchParams;
   const sizes = list(sp.size);
@@ -75,7 +78,10 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   const items = sortProducts(filtered, sort);
 
   const styleKeys = Array.from(new Set(base.map((p) => p.style))) as StyleKey[];
-  const sizeOptions = ALL_SIZES.filter((s) => base.some((p) => productSizes(p).includes(s)));
+  const sizeOptions =
+    handle === "magazines"
+      ? Array.from(new Set(base.flatMap(productSizes)))
+      : ALL_SIZES.filter((s) => base.some((p) => productSizes(p).includes(s)));
 
   return (
     <section className="page">
@@ -94,6 +100,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         <Suspense fallback={null}>
           <FilterBar
             sizes={sizeOptions}
+            sizeLabel={handle === "magazines" ? t(market.lang, "issue") : undefined}
             styles={styleKeys.map((k) => ({ value: k, label: styleText(k, market.lang) }))}
             brands={Array.from(new Set(base.map(productBrand).filter(Boolean))).sort()}
             tags={Array.from(new Set(base.flatMap(productTags))).sort()}

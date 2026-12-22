@@ -13,6 +13,7 @@ function toggle(list: string[], v: string): string[] {
 
 export default function FilterBar({
   sizes,
+  sizeLabel,
   styles,
   brands = [],
   tags = [],
@@ -20,6 +21,7 @@ export default function FilterBar({
   shown,
 }: {
   sizes: string[];
+  sizeLabel?: string;
   styles: Option[];
   brands?: string[];
   tags?: string[];
@@ -98,7 +100,7 @@ export default function FilterBar({
           </div>
         </div>
         <div className="filter-group">
-          <h3>{t(lang, "size")}</h3>
+          <h3>{sizeLabel || t(lang, "size")}</h3>
           <div className="chips">
             {sizes.map((s) => (
               <button

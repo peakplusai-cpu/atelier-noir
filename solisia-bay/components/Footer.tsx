@@ -18,6 +18,7 @@ export default async function Footer({ email }: { email?: string | null }) {
           <h4>{t(lang, "shop")}</h4>
           <Link href="/collection/women">{t(lang, "navWomen")}</Link>
           <Link href="/collection/men">{t(lang, "navMen")}</Link>
+          <Link href="/collection/magazines">{t(lang, "navMagazines")}</Link>
           <Link href="/collection/all">{t(lang, "navAll")}</Link>
         </div>
         <div>
